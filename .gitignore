@@ -1,0 +1,18 @@
+# Local device settings
+/config.json
+
+# Runtime output (keep the directory notes)
+/logs/*
+!/logs/README.txt
+/screenshots/*
+!/screenshots/README.txt
+
+# Python and local development tools
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/

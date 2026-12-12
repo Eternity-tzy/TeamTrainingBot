@@ -1,0 +1,31 @@
+{
+  "adb": {
+    "adb_path": "adb",
+    "serial": "",
+    "connect_host": "127.0.0.1:5555"
+  },
+  "templates_dir": "assets/templates",
+  "screenshot_dir": "screenshots",
+  "log_dir": "logs",
+  "poll_seconds": 2.0,
+  "wait_after_tap_seconds": 2.5,
+  "idle_timeout_seconds": 240,
+  "match_timeout_seconds": 1800,
+  "max_matches_per_run": 60,
+  "min_action_interval_seconds": 2.0,
+  "start_transition_timeout_seconds": 120,
+  "lobby_button_timeout_seconds": 20,
+  "expected_resolution": [1600, 900],
+  "strict_resolution": true,
+  "thresholds": {
+    "home_battle_mode": 0.88,
+    "battle_team_training": 0.88,
+    "team_lobby_title": 0.88,
+    "team_start_match": 0.90,
+    "animation_continue": 0.88,
+    "rank_continue": 0.88,
+    "defeat_continue": 0.90,
+    "score_replay": 0.90,
+    "no_attempts": 0.90
+  }
+}
