@@ -159,7 +159,7 @@ class TeamTrainingRunner:
             self.state = State.REPLAY_PENDING
             self.match_started_at = self.last_action_at
             self.transition_frames = 0
-            self._record("点击再来一局", "等待返回大厅或直接开局")
+            self._record("点击再来一局", "等待自动匹配")
         return self.wait_after_tap
 
     def _step(self, screen):
@@ -184,11 +184,7 @@ class TeamTrainingRunner:
             match = self.vision.find(screen, name)
             if match:
                 self.lobby_without_start_since = None
-                if (
-                    self.state == State.REPLAY_PENDING
-                    and name == "score_replay"
-                    and self.transition_frames < 2
-                ):
+                if self.state == State.REPLAY_PENDING and name == "score_replay":
                     self.transition_frames = 0
                     if now - self.match_started_at > self.start_transition_timeout:
                         return self._stop(screen, "replay_timeout", "再来一局未进入", "仍停留在统计页")
@@ -199,6 +195,13 @@ class TeamTrainingRunner:
 
         if self.match_started_at is not None and now - self.match_started_at > self.match_timeout:
             return self._stop(screen, "match_timeout", "比赛超时", f">{self.match_timeout}秒")
+        if self.state == State.REPLAY_PENDING:
+            # 自动排队时仍显示大厅标题和灰色开始按钮。只确认统计页已消失，
+            # 连续两帧用于过滤单帧漏检，期间不执行大厅点击或按钮超时检查。
+            self.transition_frames += 1
+            if self.transition_frames >= 2:
+                self._confirm_replay()
+            return self.poll_seconds
         if self.state == State.PLAYING:
             return self.poll_seconds
 
@@ -219,16 +222,6 @@ class TeamTrainingRunner:
                     "可能次数用尽、匹配等待过久或出现未识别弹窗",
                 )
             return self.poll_seconds
-
-        if self.state == State.REPLAY_PENDING:
-            if not lobby:
-                # 加载画面也可能持续多帧，直到出现大厅或下一次结算再确认去向。
-                self.transition_frames += 1
-                return self.poll_seconds
-            self.state = State.READY
-            self.match_started_at = None
-            self.last_progress_at = now
-            self._record("返回团队集训", "准备下一局")
 
         if lobby:
             start = self.vision.find(screen, "team_start_match")
@@ -265,7 +258,8 @@ class TeamTrainingRunner:
     def _confirm_replay(self):
         self.state = State.PLAYING
         self.started_matches += 1
-        self._record("开始比赛", "再来一局后推定直接开局")
+        self.logger.info("已离开统计页，等待自动匹配及比赛结束。")
+        self._record("开始比赛", "再来一局后自动匹配")
 
     def run(self):
         self.logger.info("连接雷电模拟器 ADB……")

@@ -111,7 +111,7 @@ class RunnerTests(unittest.TestCase):
         self.simulate(LOBBY, *[()] * 14)
         self.assertIn("比赛超时", self.events())
 
-    def test_settlement_count_and_return_to_lobby(self):
+    def test_settlement_count_and_auto_queue_without_second_start_tap(self):
         self.simulate(
             LOBBY,
             (),
@@ -132,7 +132,6 @@ class RunnerTests(unittest.TestCase):
                 "rank_continue",
                 "defeat_continue",
                 "score_replay",
-                "team_start_match",
                 "score_replay",
             ],
         )
@@ -146,10 +145,28 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(self.runner.completed_matches, 2)
         self.assertEqual(self.runner.started_matches, 2)
 
-    def test_slow_return_from_replay(self):
+    def test_slow_return_from_replay_never_taps_start_again(self):
         self.simulate(LOBBY, (), REPLAY, (), (), (), LOBBY)
-        self.assertEqual(self.taps, ["team_start_match", "score_replay", "team_start_match"])
+        self.assertEqual(self.taps, ["team_start_match", "score_replay"])
         self.assertEqual(self.runner.started_matches, 2)
+
+    def test_auto_queue_outlasts_lobby_and_idle_timeouts(self):
+        self.runner.max_matches = 1
+        self.simulate(REPLAY, *[("team_lobby_title",)] * 6, (), ("animation_continue",))
+        self.assertEqual(self.taps, ["score_replay"])
+        self.assertEqual(self.runner.started_matches, 1)
+        self.assertEqual(self.runner.completed_matches, 1)
+        self.assertIn("达到安全上限", self.events())
+
+    def test_auto_queue_still_has_match_timeout(self):
+        self.simulate(REPLAY, *[("team_lobby_title",)] * 14)
+        self.assertIn("比赛超时", self.events())
+        self.assertEqual(self.taps, ["score_replay"])
+
+    def test_initial_lobby_without_start_still_stops(self):
+        self.simulate(*[("team_lobby_title",)] * 4)
+        self.assertIn("开始按钮不可用", self.events())
+        self.assertEqual(self.taps, [])
 
     def test_stuck_replay_with_one_frame_missed(self):
         self.simulate(LOBBY, (), REPLAY, (), *[REPLAY] * 6)
